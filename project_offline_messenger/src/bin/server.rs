@@ -7,9 +7,8 @@ fn handle_client(mut stream: TcpStream) -> std::io::Result<()> {
         let n = stream.read(&mut buffer)?; // citim mesajul
         if n == 0 {
             return Ok(());
-        } else {
-            stream.write_all(&buffer[..n])?; // primele n caractere
         }
+        stream.write_all(&buffer[..n])?; // primele n caractere
     }
 }
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -17,7 +16,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let listener = TcpListener::bind(server_address)?; // socket + bind + listen ; eroare in main?
     println!("Waiting for clients! ");
     for stream in listener.incoming() {
-        let _ = handle_client(stream?);
+        if let Err(e) = handle_client(stream) {
+            eprintln!("Eroare la client: {e}");
+        }
     }
 
     Ok(())

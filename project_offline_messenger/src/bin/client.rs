@@ -17,5 +17,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         if n == 0 {
             return Ok(());
         }
+        print!("{}", String::from_utf8_lossy(&buffer[..n]));
     }
 }
