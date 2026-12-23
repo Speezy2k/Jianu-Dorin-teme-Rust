@@ -17,7 +17,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let listener = TcpListener::bind(server_address)?; // socket + bind + listen ; eroare in main?
     println!("Waiting for clients! ");
     for stream in listener.incoming() {
-        handle_client(stream?);
+        let _ = handle_client(stream?);
     }
 
     Ok(())
