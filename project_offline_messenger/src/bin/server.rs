@@ -1,15 +1,40 @@
 use project_offline_messenger::protocol::{ClientMessage, ServerMessage, receive, send};
-use std::io::{Read, Write};
+//use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
 
 fn handle_client(mut stream: TcpStream) -> std::io::Result<()> {
-    let mut buffer = [0u8; 1024];
+    let mut current_user: Option<String> = None;
     loop {
-        let n = stream.read(&mut buffer)?; // citim mesajul
-        if n == 0 {
-            return Ok(());
+        let message: ClientMessage = receive(&mut stream)?;
+        match message {
+            ClientMessage::Login { username } => {
+                println!("S-a logat: {username}");
+                current_user = Some(username);
+                send(&mut stream, &ServerMessage::LoginOk)?;
+            }
+            ClientMessage::Send { to, text } => {
+                println!("Mesajul se trimite catre : {to}");
+                match &current_user {
+                    Some(name) => {
+                        send(
+                            &mut stream,
+                            &ServerMessage::NewMessage {
+                                from: name.clone(),
+                                text,
+                            },
+                        )?;
+                    }
+                    None => {
+                        send(
+                            &mut stream,
+                            &ServerMessage::Error {
+                                message: "Nu esti logat".to_string(),
+                            },
+                        )?;
+                    }
+                }
+            }
         }
-        stream.write_all(&buffer[..n])?; // primele n caractere
     }
 }
 fn main() -> Result<(), Box<dyn std::error::Error>> {
