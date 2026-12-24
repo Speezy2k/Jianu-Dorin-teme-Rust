@@ -5,13 +5,11 @@ use serde::{Deserialize, Serialize};
 
 const MAX_FRAME_SIZE: usize = 1024 * 1024; // mesaj maxim
 
-
 #[derive(Debug, Serialize, Deserialize)]
 pub enum ClientMessage {
     Login { username: String },
     Send { to: String, text: String },
 }
-
 
 #[derive(Debug, Serialize, Deserialize)]
 pub enum ServerMessage {
@@ -33,15 +31,15 @@ pub fn write_frame(writer: &mut impl Write, data: &[u8]) -> Result<()> {
 //citeste lungimea, apoi datele
 pub fn read_frame(reader: &mut impl Read) -> Result<Vec<u8>> {
     let mut len_bytes = [0u8; 4];
-    reader.read_exact(&mut len_bytes)?; 
+    reader.read_exact(&mut len_bytes)?;
 
     let len = usize::try_from(u32::from_be_bytes(len_bytes)).map_err(Error::other)?;
     if len > MAX_FRAME_SIZE {
         return Err(Error::new(ErrorKind::InvalidData, "mesaj prea mare"));
     }
 
-    let mut data = vec![0u8; len]; 
-    reader.read_exact(&mut data)?;// umple bufferul   
+    let mut data = vec![0u8; len];
+    reader.read_exact(&mut data)?; // umple bufferul   
     Ok(data)
 }
 
@@ -56,4 +54,3 @@ pub fn receive<T: DeserializeOwned>(reader: &mut impl Read) -> Result<T> {
     let data = read_frame(reader)?;
     Ok(serde_json::from_slice(&data)?)
 }
- 

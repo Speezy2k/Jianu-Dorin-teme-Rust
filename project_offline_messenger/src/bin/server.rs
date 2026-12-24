@@ -1,3 +1,4 @@
+use project_offline_messenger::protocol::{ClientMessage, ServerMessage, receive, send};
 use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
 
@@ -16,8 +17,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let listener = TcpListener::bind(server_address)?; // socket + bind + listen ; eroare in main?
     println!("Waiting for clients! ");
     for stream in listener.incoming() {
-        if let Err(e) = handle_client(stream) {
-            eprintln!("Eroare la client: {e}");
+        match stream {
+            Ok(stream) => {
+                if let Err(e) = handle_client(stream) {
+                    eprintln!("Eroare la client: {e}");
+                }
+            }
+            Err(e) => eprintln!("Eroare la accept: {e}"),
         }
     }
 
