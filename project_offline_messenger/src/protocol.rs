@@ -9,6 +9,7 @@ const MAX_FRAME_SIZE: usize = 1024 * 1024; // mesaj maxim
 pub enum ClientMessage {
     Login { username: String },
     Send { to: String, text: String },
+    ListOnline,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -16,6 +17,7 @@ pub enum ServerMessage {
     LoginOk,
     Error { message: String },
     NewMessage { from: String, text: String },
+    OnlineUsers { users: Vec<String> },
 }
 
 //scrie lungimea, apoi datele

@@ -11,6 +11,10 @@ fn read_keyboard(stream: &mut TcpStream) -> std::io::Result<()> {
         if bytes_read == 0 {
             return Ok(());
         }
+        if message.trim() == "/online" {
+            send(stream, &ClientMessage::ListOnline)?;
+            continue;
+        }
         let Some((to, text)) = message.trim().split_once(' ') else {
             println!("Scrie: nume mesaj");
             continue;
@@ -25,19 +29,36 @@ fn read_keyboard(stream: &mut TcpStream) -> std::io::Result<()> {
     }
 }
 
+// cere numele pana cand serverul il accepta; false daca s-a inchis tastatura
+fn login(stream: &mut TcpStream) -> std::io::Result<bool> {
+    loop {
+        println!("Cine se conecteaza?");
+        let mut input = String::new();
+        if std::io::stdin().read_line(&mut input)? == 0 {
+            return Ok(false);
+        }
+        send(
+            stream,
+            &ClientMessage::Login {
+                username: input.trim().to_string(),
+            },
+        )?;
+        match receive(stream)? {
+            ServerMessage::LoginOk => return Ok(true),
+            ServerMessage::Error { message } => println!("Eroare: {message}"),
+            other => println!("Raspuns neasteptat: {other:?}"),
+        }
+    }
+}
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut stream = TcpStream::connect("127.0.0.1:3015")?;
     println!("Conectat cu succes!");
 
-    println!("Cine se conecteaza?");
-    let mut input = String::new();
-    std::io::stdin().read_line(&mut input)?;
-    send(
-        &mut stream,
-        &ClientMessage::Login {
-            username: input.trim().to_string(),
-        },
-    )?;
+    if !login(&mut stream)? {
+        return Ok(());
+    }
+    println!("Te-ai logat! Scrie: nume mesaj, sau /online");
 
     // acelasi socket, doua thread-uri: unul scrie, celalalt citeste
     let mut writer = stream.try_clone()?;
@@ -53,9 +74,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     loop {
         match receive::<ServerMessage>(&mut stream) {
-            Ok(ServerMessage::LoginOk) => println!("Te-ai logat! Scrie: nume mesaj"),
+            Ok(ServerMessage::LoginOk) => println!("Te-ai logat!"),
             Ok(ServerMessage::Error { message }) => println!("Eroare: {message}"),
             Ok(ServerMessage::NewMessage { from, text }) => println!("{from}: {text}"),
+            Ok(ServerMessage::OnlineUsers { users }) => println!("Online: {}", users.join(", ")),
             Err(e) if e.kind() == ErrorKind::UnexpectedEof => {
                 println!("Conexiunea s-a inchis");
                 return Ok(());
